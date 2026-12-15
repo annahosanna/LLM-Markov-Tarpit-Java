@@ -11,7 +11,7 @@
 - What is a Markov Chain
   - Statelessly produce a statistically accurate next item, based on previous item(s).
   - This uses a second order markov chain, meaning that two samples predict the third.
-  - In this case a block of text is read to seed a <Key,<StringArray>>
+  - In this case a block of text is read to seed a `<Key,<StringArray>>`
     - Key is the prior two words
     - Every time those two words are seen, the third is appened to the array.
     - A random selection over the length of the array produces
