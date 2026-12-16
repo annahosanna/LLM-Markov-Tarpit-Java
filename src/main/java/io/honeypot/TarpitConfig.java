@@ -13,10 +13,10 @@ public record TarpitConfig(
   public static TarpitConfig fromEnv() {
     int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
     int baseDiff = Integer.parseInt(
-      System.getenv().getOrDefault("POW_DIFFICULTY", "1")
+      System.getenv().getOrDefault("POW_DIFFICULTY", "2")
     );
     int maxDiff = Integer.parseInt(
-      System.getenv().getOrDefault("POW_MAX_DIFFICULTY", "5")
+      System.getenv().getOrDefault("POW_MAX_DIFFICULTY", "4")
     );
     String corpusPath = System.getenv().getOrDefault("CORPUS_PATH", "");
 
