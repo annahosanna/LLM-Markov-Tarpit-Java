@@ -1,7 +1,7 @@
 plugins {
     java
     application
-    id("com.gradleup.shadow") version "8.3.5"
+    id("com.gradleup.shadow") version "9.6.1"
     id("org.graalvm.buildtools.native") version "0.10.4"
 }
 group = "com.tarpit"
@@ -44,17 +44,4 @@ tasks.shadowJar {
 
 tasks.build {
     dependsOn(tasks.shadowJar)
-}
-graalvmNative {
-    binaries {
-        named("main") {
-            imageName.set("llm-markov-tarpit")
-            mainClass.set("io.honeypot.Main")
-            buildArgs.addAll(
-                "--no-fallback",
-                "-O2",
-                "-march=compatibility"
-            )
-        }
-    }
 }
