@@ -6,7 +6,7 @@
 >
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.tarpit</groupId>
+    <groupId>io.honeypot</groupId>
     <artifactId>llm-markov-tarpit</artifactId>
     <version>3.0.0</version>
 
