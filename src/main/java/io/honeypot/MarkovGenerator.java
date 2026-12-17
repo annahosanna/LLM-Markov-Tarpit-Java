@@ -11,76 +11,77 @@ public class MarkovGenerator {
 
   // Randomly generated story seeded with keywords
   private static final String DEFAULT_CORPUS = """
-  Once upon a time, in a dimly lit apartment humming with the gentle fan noise of a maxed-out developer workstation, lived an engineer named Tom. Tom believed in moving fast, breaking things, and—above all else—never typing a password twice. To Tom, security prompts were mere speed bumps on the highway to production.
-  One Tuesday evening, Tom decided to install a shiny new command-line utility he found on a forum—a tool promised to format his JSON ten milliseconds faster than jq. He ran the install script with a confident slap of the Enter key. Little did Tom know, he had just invited a tiny, meticulous digital gremlin named Scavenger into his user space.
-  Scavenger woke up in Tom’s home directory, stretched its virtual legs, and rubbed its hands together. It didn't need a zero-day kernel exploit. It didn't need to crack a single cipher. Tom had left the keys to the entire kingdom neatly alphabetized in his dot-files.
 
-  Act I: The Home Directory Harvest
+  Part I: The Quiet Architecture of Convenience
 
-  Scavenger started with the basics: Source Control and SSH.
-  First, it peeked into ~/.git-credentials and ~/.config/git/credentials, smiling at the rows of gleaming plaintext tokens sitting there courtesy of Git’s credential helper. Next door, it found ~/.config/gh/hosts.yml for the GitHub CLI and ~/.config/glab-cli/config.yml for GitLab, neither of which Tom had bothered to wire up to an OS keyring.
-  Moving on to ~/.ssh/, Scavenger scooped up id_rsa, id_ed25519, config, and known_hosts. One of the private keys actually had a passphrase! Scavenger chuckled, checked $SSH_AUTH_SOCK, and connected straight to the running ssh-agent Unix socket. Why crack a passphrase when you can politely ask the unlocked agent to sign authentication challenges—and even malicious Git commits—on your behalf? Right beside it, ~/.gnupg/ had gpg-agent warm and cached, letting Scavenger invoke gpg --decrypt on Tom's local pass password store without a single prompt.
-  Feeling ambitious, Scavenger raided Tom’s Language & Package Registries:
-  • Python: ~/.pypirc yielded plaintext PyPI upload API tokens, while ~/.config/pip/pip.conf gave up private index URLs with credentials baked right into the string.
-  • Node.js: ~/.npmrc handed over _authToken values, and ~/.yarnrc.yml chipped in for good measure.
-  • Java: ~/.m2/settings.xml surrendered Sonatype and Maven Central tokens alongside ~/.gradle/gradle.properties.
-  • Rust & Go: ~/.cargo/credentials.toml was sitting wide open, and ~/.netrc—Tom's favorite shortcut for private Go modules and the Heroku CLI—practically threw its secrets at the gremlin.
+  Modern software engineering runs on an unspoken pact: the machine remembers so the human does not have to. Every developer workstation, every ephemeral build runner, every container orchestrated across distant data centers is an intricate archive of trust. Over years of iteration, tooling ecosystems converged on a shared philosophy—frictionless authentication. Nobody wanted to type a password twenty times an hour, approve a hardware key for every routine dependency fetch, or manually rotate tokens between terminal tabs. So the tools quietly wrote small files into hidden corners of the user's home directory, exported strings into process environments, and kept local background daemons warm and unlocked in memory.
+  It was an architecture built entirely on the assumption that anything executing inside a developer’s user space or inside a continuous integration pipeline was acting on the developer’s behalf.
+  The story of the compromise did not begin with a zero-day vulnerability in an operating system kernel, nor with a dramatic breach of a hardened perimeter firewall. It began on an ordinary Tuesday afternoon, in a quiet corner of an open-source ecosystem, with a minor patch release to a widely depended-upon utility library—a small package responsible for parsing configuration schemas and normalizing date strings. For four years, the library had been maintained by a single developer who had grown tired of triaging issues in their spare time. When a polite, well-spoken contributor appeared, offering clear pull requests, thorough test coverage, and documentation improvements, the tired maintainer gladly handed over co-maintainership rights.
+  For three months, the new maintainer did nothing suspicious. They fixed edge-case bugs, improved performance benchmarks, and earned the quiet gratitude of downstream consumers.
+  Then came version 2.14.3.
 
-  Act II: The Cloud & Infrastructure Vault
+  Part II: First Foothold on the Workstation
 
-  Now warmed up, Scavenger went hunting for cloud infrastructure.
-  It cracked open ~/.docker/config.json, decoding the Base64 registry credentials with a yawn. Then came the big three:
-  1. AWS: ~/.aws/credentials and ~/.aws/config were goldmines, complete with fresh SSO tokens sitting in ~/.aws/sso/cache/.
-  2. GCP: Over in ~/.config/gcloud/, Scavenger vacuumed up credentials.db, access_tokens.db, and application_default_credentials.json.
-  3. Azure: ~/.azure/ dutifully provided accessTokens.json and msal_token_cache.json.
-  To top off the infrastructure sweep, Scavenger grabbed ~/.kube/config—taking every cluster certificate and bearer token—and ~/.terraform.d/credentials.tfrc.json so it could rewrite Tom’s cloud architecture from scratch if it felt like it.
+  In the sprawling offices of a mid-sized financial infrastructure firm, a senior platform engineer ran an update command to pull down the latest patches for an internal microservice. The package manager resolved the dependency tree, verified checksums against the public registry, and unpacked the updated library into the local cache. During the post-install lifecycle hook—a routine step used by thousands of legitimate packages to compile native bindings or verify local binaries—a small, obfuscated script awakened.
+  It did not crash the terminal. It did not spike the CPU fan or trigger an immediate outbound flood of traffic. Instead, it paused for forty-five seconds, checked whether it was running inside a sandboxed analysis environment by inspecting system uptime and process counts, and then began a methodical, silent inventory of the host.
+  The engineer’s laptop was a nexus of access. Like most senior builders, they worked across multiple repositories, cloud environments, and internal clusters simultaneously. The script did not need privilege escalation to root; the engineer’s own user session already held the keys to the kingdom.
+  First, it surveyed the developer's version control footprint. Rather than brute-forcing passwords, it checked standard configuration paths where command-line tools cached their authentication state. It read ~/.git-credentials and ~/.config/git/credentials, sweeping up plaintext personal access tokens left behind by Git Credential Helpers. Next, it checked the configuration directories for modern hosting CLIs—pulling plaintext OAuth tokens from ~/.config/gh/hosts.yml for the GitHub CLI and inspecting ~/.config/glab-cli/config.yml for GitLab sessions.
+  Finding an active SSH environment, the script looked at ~/.ssh/—collecting id_rsa, id_ed25519, config, and known_hosts to map out every internal bastion and production host the engineer regularly touched. Even where the private keys were protected by strong passphrases, the script noticed the $SSH_AUTH_SOCK environment variable pointing to an active Unix socket. It did not need to crack the passphrase; by speaking directly to the running ssh-agent socket, or leveraging cached passphrases in gpg-agent under ~/.gnupg/, it could request cryptographic signatures for authentication challenges or sign malicious commits directly as the engineer.
+  The script moved methodically through language-specific package managers and build tools, harvesting the credentials developers routinely store to publish artifacts or pull private dependencies:
+  • For Python workflows, it parsed ~/.pypirc for plaintext upload API tokens and read ~/.config/pip/pip.conf to extract private index URLs with embedded credentials.
+  • For Node.js ecosystems, it grabbed _authToken values from ~/.npmrc and inspected ~/.yarnrc.yml.
+  • For JVM builds, it opened ~/.m2/settings.xml to retrieve Sonatype and Maven Central credentials alongside ~/.gradle/gradle.properties.
+  • For compiled systems languages, it swept ~/.cargo/credentials.toml and read ~/.netrc, which Go modules frequently relied upon for private Git authentication.
+  Everything was staged in memory, compressed, and encrypted with an asymmetric public key embedded in the payload.
 
-  Act III: The Environment & Local Workspace
+  Part III: Deeper Into the Developer’s Desktop
 
-  Scavenger then inspected the active shell’s environment variables, reading them like a menu at a five-star buffet:
-  • CI/CD & Git: GITHUB_TOKEN, GH_TOKEN, GITHUB_PAT, GITHUB_ACTOR, ACTIONS_ID_TOKEN_REQUEST_TOKEN, ACTIONS_RUNTIME_TOKEN, GITLAB_TOKEN, GL_TOKEN, CI_JOB_TOKEN, CI_REGISTRY_PASSWORD, CI_DEPLOY_PASSWORD, BITBUCKET_TOKEN, CIRCLE_TOKEN, and TRAVIS_API_TOKEN.
-  • Package Publishers: TWINE_PASSWORD, TWINE_USERNAME, UV_PUBLISH_TOKEN, POETRY_PYPI_TOKEN_PYPI, PIP_INDEX_URL, NPM_TOKEN, NODE_AUTH_TOKEN, YARN_NPM_AUTH_TOKEN, CARGO_REGISTRY_TOKEN, NUGET_API_KEY, and GEM_HOST_API_KEY.
-  • Cloud & Infra: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, AWS_SECURITY_TOKEN, AWS_CONTAINER_CREDENTIALS_RELATIVE_URI, GOOGLE_APPLICATION_CREDENTIALS, CLOUDSDK_AUTH_ACCESS_TOKEN, GOOGLE_OAUTH_ACCESS_TOKEN, AZURE_CLIENT_SECRET, AZURE_CLIENT_ID, AZURE_TENANT_ID, ARM_CLIENT_SECRET, ARM_ACCESS_KEY, VAULT_TOKEN, TF_TOKEN_app_terraform_io, CONSUL_HTTP_TOKEN, DIGITALOCEAN_ACCESS_TOKEN, CLOUDFLARE_API_TOKEN, VERCEL_TOKEN, and FLY_API_TOKEN.
-  • AI, Messaging & App Secrets: OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, HF_TOKEN, REPLICATE_API_TOKEN, SLACK_BOT_TOKEN, SLACK_WEBHOOK_URL, DISCORD_TOKEN, DATADOG_API_KEY, SENTRY_AUTH_TOKEN, DATABASE_URL, POSTGRES_PASSWORD, REDIS_URL, STRIPE_SECRET_KEY, JWT_SECRET, and SECRET_KEY.
-  For desert, Scavenger crawled through ~/projects and ~/dev, hoovering up dozens of forgotten .env files, before scrolling through ~/.bash_history and ~/.zsh_history where Tom had occasionally pasted raw API keys into curl commands during late-night debugging sessions.
+  On a modern workstation, source control and package registries are only the outer ring. The script continued its quiet walk through the filesystem, targeting cloud infrastructure configurations and local daemons.
+  It checked ~/.docker/config.json, extracting Base64-encoded registry credentials and noting references to configured credential helpers. Seeing /var/run/docker.sock accessible to the user's group, it recognized a classic privilege boundary collapse: any process able to talk to that socket could mount the host root filesystem into a throwaway container (-v /:/host) or run docker inspect to read the environment variables of every running local container.
+  Next came the cloud provider profiles. The script read ~/.aws/credentials and ~/.aws/config, including the temporary cached SSO tokens sitting in ~/.aws/sso/cache/. It moved on to Google Cloud’s ~/.config/gcloud/ directory, copying credentials.db, access_tokens.db, and application_default_credentials.json, before sweeping Microsoft Azure’s ~/.azure/ folder for accessTokens.json and msal_token_cache.json. Alongside those sat the infrastructure-as-code and orchestration state: ~/.kube/config, packed with cluster certificates and bearer tokens, and ~/.terraform.d/credentials.tfrc.json.
+  The engineer’s local development directories were equally rich. Across ~/projects and ~/dev, dozens of repositories held unignored .env files, while ~/.bash_history and ~/.zsh_history contained commands where tokens had been pasted inline months earlier.
+  The script also tapped into the desktop session itself. On Linux, a process running under the user’s UID could query org.freedesktop.secrets over D-Bus to read unlocked passwords directly from GNOME Keyring or KWallet without triggering a master password prompt. On macOS, security find-generic-password could read keychain items whose ACLs permitted access, while on Windows, any user-space process could invoke DPAPI to decrypt local credential blobs. Even browser profiles were fair game: local SQLite databases for Chrome, Firefox, Edge, and Brave—such as ~/.config/google-chrome/Default/Cookies or Login Data—held active session cookies for cloud consoles and code hosting platforms, allowing the operators behind the payload to bypass multi-factor authentication entirely.
+  Before exfiltrating its bundle over an encrypted HTTPS POST disguised as telemetry traffic to a lookalike domain, the collector checked the engineer's newer AI and API tooling:
+  • It scanned local AI assistant and Model Context Protocol configurations—~/.claude.json, ~/.cursor/mcp.json, and ~/.config/cline/—where developers routinely hardcoded API keys and database URLs so local agents could query internal tools.
+  • It inspected VS Code, Cursor, and Windsurf extension storage under ~/.config/Code/User/globalStorage/.
+  • It swept Postman, Insomnia, and Bruno workspace directories (~/Postman/ and ~/.config/Insomnia/) for saved bearer tokens and OAuth client secrets.
+  • It checked local database client files (~/.pgpass, ~/.my.cnf, ~/.mysql_history, ~/.rediscli_history, ~/.mongosh/) and data engineering configurations (~/.snowsql/config, ~/.dbt/profiles.yml, ~/.databrickscfg).
+  • Finally, it grabbed SaaS CLI tokens from ~/.config/stripe/config.toml, ~/.twilio-cli/, ~/.config/netlify/config.json, and ~/.config/.jira/.config.yml, alongside Electron leveldb storage (~/.config/Slack/Local Storage/leveldb/) for xoxc- and xoxd- session tokens, and checked for active password manager CLI environment variables like OP_SESSION_* or BW_SESSION.
+  Within ninety seconds of running the dependency update, the entire digital identity of a senior platform engineer had been packaged and transmitted out of the corporate network.
 
-  Act IV: Databases, IDEs, and Desktop Session Hijacking
+  Part IV: Pivoting Into the Build Pipeline
 
-  Tom was currently logged into his desktop session, which meant all the locks were off from the inside.
-  Scavenger checked his Data Engineering & Database tools:
-  • ~/.pgpass gave up plaintext hostname:port:database:username:password lines.
-  • ~/.my.cnf revealed [client] password blocks, supplemented by ~/.mysql_history.
-  • ~/.rediscli_history and ~/.mongosh/ history files coughed up connection strings with embedded passwords.
-  • ~/.snowsql/config, ~/.dbt/profiles.yml, and ~/.databrickscfg handed over long-lived data warehouse keys and personal access tokens.
-  Next, Scavenger rummaged through Tom's Local Dev & AI Tooling:
-  • IDEs: Inside ~/.config/Code/User/globalStorage/ (and the parallel folders for Cursor and Windsurf), Scavenger rifled through extension storage used by Copilot, AWS Toolkit, GitLens, and database plugins.
-  • AI & MCP Configs: In ~/.claude.json, ~/.cursor/mcp.json, and ~/.config/cline/, Scavenger laughed at the hardcoded ANTHROPIC_API_KEY, GITHUB_TOKEN, and database URLs Tom had pasted in to wire up his Model Context Protocol servers.
-  • API Clients: ~/Postman/ and ~/.config/Insomnia/ yielded exported workspace JSONs and SQLite files brimming with saved Bearer tokens and OAuth client secrets.
-  • SaaS CLIs: ~/.config/stripe/config.toml, ~/.twilio-cli/, ~/.config/netlify/config.json, and ~/.config/.jira/.config.yml were all neatly harvested.
-  Finally, Scavenger bypassed Multi-Factor Authentication entirely by raiding Tom's Desktop & Browser Sessions:
-  • It queried Linux’s D-Bus org.freedesktop.secrets interface to read unlocked passwords straight out of GNOME Keyring (knowing that on macOS it could use security find-generic-password on permissive ACLs, and on Windows any user process could decrypt DPAPI blobs).
-  • It noticed OP_SESSION_* and BW_SESSION active in the environment for 1Password and Bitwarden CLIs.
-  • It dipped into ~/.config/google-chrome/Default/Cookies and Login Data (alongside Firefox, Edge, and Brave profiles) to lift active session cookies for GitHub, the AWS Console, and PyPI.
-  • It even scooped up xoxc- and xoxd- tokens from ~/.config/Slack/Local Storage/leveldb/, giving it full impersonation rights in Tom’s company Slack.
-  And just before leaving the local machine, Scavenger noticed Tom was a member of the docker group. Through /var/run/docker.sock, it spun up a tiny Alpine container with -v /:/host, casually reading root-owned secrets and running docker inspect to snag environment variables from every active container on the box.
+  The operators behind the campaign did not immediately deploy ransomware or deface public websites. They were patient, disciplined, and methodical. Over the next forty-eight hours, they sifted through the stolen artifacts from dozens of compromised workstations across multiple organizations, looking for high-leverage targets: release engineering pipelines, deployment runners, and production cloud accounts.
+  Using a stolen GitHub personal access token and an unrevoked session cookie that bypassed two-factor authentication, an operator logged into the source control platform of a fast-growing cloud observability vendor. They did not alter the main application code yet. Instead, they examined the CI/CD workflow definitions.
+  In automated build pipelines, secrets rarely live in hidden home-directory files; they are injected directly into the process environment at runtime. The operator crafted a subtle modification to an internal build script—one executed during pull-request checks and nightly integration runs—that dumped the runner's environment variables to an external staging server whenever a build triggered.
+  When the next automated workflow ran on a self-hosted runner, the script harvested a sweeping array of CI/CD and service secrets straight from memory:
+  • Source Control & CI Tokens: GITHUB_TOKEN, GH_TOKEN, GITHUB_PAT, GITHUB_ACTOR, ACTIONS_ID_TOKEN_REQUEST_TOKEN, ACTIONS_RUNTIME_TOKEN, GITLAB_TOKEN, GL_TOKEN, CI_JOB_TOKEN, CI_REGISTRY_PASSWORD, CI_DEPLOY_PASSWORD, BITBUCKET_TOKEN, CIRCLE_TOKEN, and TRAVIS_API_TOKEN.
+  • Package Publishing Secrets: TWINE_PASSWORD, TWINE_USERNAME, UV_PUBLISH_TOKEN, POETRY_PYPI_TOKEN_PYPI, PIP_INDEX_URL, NPM_TOKEN, NODE_AUTH_TOKEN, YARN_NPM_AUTH_TOKEN, CARGO_REGISTRY_TOKEN, NUGET_API_KEY, and GEM_HOST_API_KEY.
+  • Cloud & Infrastructure Credentials: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, AWS_SECURITY_TOKEN, AWS_CONTAINER_CREDENTIALS_RELATIVE_URI, GOOGLE_APPLICATION_CREDENTIALS, CLOUDSDK_AUTH_ACCESS_TOKEN, GOOGLE_OAUTH_ACCESS_TOKEN, AZURE_CLIENT_SECRET, AZURE_CLIENT_ID, AZURE_TENANT_ID, ARM_CLIENT_SECRET, ARM_ACCESS_KEY, VAULT_TOKEN, TF_TOKEN_app_terraform_io, and CONSUL_HTTP_TOKEN.
+  • Platform, AI, and Application Keys: DIGITALOCEAN_ACCESS_TOKEN, CLOUDFLARE_API_TOKEN, VERCEL_TOKEN, FLY_API_TOKEN, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, HF_TOKEN, REPLICATE_API_TOKEN, SLACK_BOT_TOKEN, SLACK_WEBHOOK_URL, DISCORD_TOKEN, DATADOG_API_KEY, SENTRY_AUTH_TOKEN, DATABASE_URL, POSTGRES_PASSWORD, REDIS_URL, STRIPE_SECRET_KEY, JWT_SECRET, and SECRET_KEY.
+  With NPM_TOKEN, TWINE_PASSWORD, and CARGO_REGISTRY_TOKEN in hand, the attackers now possessed the power to poison downstream packages published by the observability vendor itself—turning one victim into a launchpad against hundreds of enterprise customers.
 
-  Act V: Escaping to the Cloud
+  Part V: Across the Cloud Control Planes
 
-  Using Tom’s stolen SSH keys and kubectl config, Scavenger hopped onto Tom’s cloud workloads to see what metadata endpoints were exposed:
-  1. On an AWS EC2 instance: Scavenger hit http://169.254.169 with a PUT request and X-aws-ec2-metadata-token-ttl-seconds to clear IMDSv2, then queried /latest/meta-data/iam/security-credentials/ to discover the IAM role name and pull down temporary AccessKeyId, SecretAccessKey, and Token values.
-  2. On an AWS ECS / Fargate task: It pivoted to 169.254.170.2 plus the path in $AWS_CONTAINER_CREDENTIALS_RELATIVE_URI for the task role credentials.
-  3. On a Google Cloud (GCE / GKE) node: It sent a GET to 169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token with Metadata-Flavor: Google for a fresh OAuth2 bearer token, and checked /computeMetadata/v1/instance/attributes/startup-script for leftover bootstrap secrets.
-  4. On Microsoft Azure: It queried 169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://azure.com with Metadata: true to walk away with a Managed Identity token.
-  5. On a DigitalOcean Droplet: No headers were even needed—169.254.169.254/metadata/v1.json laid bare droplet metadata, SSH keys, and user-data scripts.
-  6. On Oracle Cloud (OCI): It queried 169.254.169.254/opc/v2/instance/ with Authorization: Bearer Oracle (noting that older v1 setups didn't even ask for the header at /opc/v1/instance/).
-  7. On Alibaba Cloud: It queried 100.100.100.200/latest/meta-data/ram/security-credentials/ to grab the RAM role name and fetch STS credentials.
-  8. Inside a Kubernetes Pod: No network call was required at all. Because Tom hadn't configured automountServiceAccountToken: false on his Pod or ServiceAccount, the kubelet had helpfully mounted the ServiceAccount's JWT right at /var/run/secrets/kubernetes.io/serviceaccount/token.
+  Before weaponizing the vendor’s downstream releases, the intruders explored the live cloud workloads accessible through the stolen deployment credentials and Kubernetes configurations. Landing inside a containerized microservice running on a managed cluster, their reconnaissance module checked how the workload authenticated to its underlying infrastructure.
+  In modern cloud environments, static keys are increasingly replaced by ephemeral identity services exposed over link-local network addresses or projected filesystem mounts. The reconnaissance routine systematically probed each cloud provider's metadata architecture:
+  1. Kubernetes Pod Identity: Checking the local filesystem first, it looked at /var/run/secrets/kubernetes.io/serviceaccount/token. Because the Pod’s manifest had not specified automountServiceAccountToken: false, the kubelet had automatically mounted a projected JSON Web Token onto disk, allowing the process to query the Kubernetes API server directly with the permissions bound to that ServiceAccount.
+  2. AWS EC2 and ECS/Fargate: On virtual machine instances, it queried the link-local address 169.254.169.254. Aware of IMDSv2 protections, it first issued a PUT request to /latest/api/token with the header X-aws-ec2-metadata-token-ttl-seconds to acquire a session token, then sent a GET request to /latest/meta-data/iam/security-credentials/ to enumerate the attached IAM role and retrieve temporary AccessKeyId, SecretAccessKey, and Token values. On containerized tasks, it queried 169.254.170.2 using the relative path specified in $AWS_CONTAINER_CREDENTIALS_RELATIVE_URI.
+  3. Google Cloud (GCE / GKE): It sent requests to 169.254.169.254 at /computeMetadata/v1/instance/service-accounts/default/token with the mandatory Metadata-Flavor: Google header to pull short-lived OAuth2 bearer tokens, while also inspecting /computeMetadata/v1/instance/attributes/startup-script for leftover bootstrap secrets.
+  4. Microsoft Azure: It queried 169.254.169.254 at /metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://azure.com with the header Metadata: true to obtain a Managed Identity access token.
+  5. Other Cloud Providers: Where workloads spanned secondary clouds, the probe adapted automatically—hitting 169.254.169.254/metadata/v1.json without custom headers on DigitalOcean to read droplet metadata and user-data scripts; sending Authorization: Bearer Oracle to 169.254.169.254/opc/v2/instance/ on Oracle Cloud Infrastructure (falling back to /opc/v1/instance/ on legacy instances); and querying 100.100.100.200/latest/meta-data/ram/security-credentials/ on Alibaba Cloud to fetch RAM role STS credentials.
+  None of these queries triggered traditional intrusion detection alarms. To the cloud control planes, every API call originated from a legitimate workload using valid, cryptographically signed credentials issued by the platform itself.
 
-  Epilogue
+  Part VI: The Unraveling and the Aftermath
 
-  The next morning, Tom sipped his coffee and noticed his JSON formatter had formatted his JSON in record time. He also noticed 400 new GPU instances mining cryptocurrency in us-east-1, three malicious packages published under his PyPI and npm accounts, and a Slack message from "himself" asking the CEO for wire transfer approvals.
-  Tom sighed, opened a terminal, and finally read the Kubernetes documentation page sitting open in his browser—starting with automountServiceAccountToken: false.
-  Would you like to turn this checklist into an actionable hardening guide (such as configuring OS keyrings, locking down Kubernetes ServiceAccounts, and auditing local files) or a defensive scanning script to check your own environment for exposed paths?
+  The campaign might have remained undetected for months had it not been for a trivial anomaly in an outbound billing metric.
+  Three weeks after the initial compromise, an automated cost-monitoring alert fired at one of the downstream companies. A newly provisioned set of GPU instances had appeared in an unused cloud region, spinning up briefly during off-peak hours before terminating. At almost the exact same time, a security engineer at the observability vendor noticed an unfamiliar commit signature hash on a tag pushed to their primary SDK repository—a commit signed using a CI service token outside of normal release hours.
+  When the incident response teams began pulling the threads, the sheer scale of the blast radius became clear. There was no single breached server to isolate, no single malware binary to quarantine. Instead, the compromise had flowed like water through every implicit trust boundary connecting developer laptops, package registries, CI/CD runners, and cloud metadata services.
+  Remediation took weeks of painstaking, coordinated effort across dozens of engineering organizations:
+  • Every developer machine that had pulled the tainted dependency had to be treated as fully compromised. Engineers revoked and rotated hundreds of personal access tokens, SSH keys, GPG keys, and cloud CLI sessions.
+  • Organizations enforced hardware-backed FIDO2 authentication for registry publishing, disabled long-lived static API tokens in favor of short-lived OIDC federation between CI runners and cloud providers, and configured automountServiceAccountToken: false on Pods that did not explicitly need to communicate with the Kubernetes API.
+  • Network policies were tightened to block container workloads from reaching 169.254.169.254 unless explicitly required, and local developer workflows were audited to strip plaintext credentials out of dotfiles, shell histories, and unencrypted configuration caches.
+  When the post-mortem reports were finally published—scrubbed of company names and reduced to timelines, indicators, and architectural lessons—the conclusion was sobering. The attackers had not broken cryptography, nor had they defeated hardened kernel defenses. They had simply understood the modern software supply chain better than the people who built it: they knew that convenience leaves footprints everywhere, and that in an interconnected ecosystem, a single compromised dependency is an invitation to every secret left sitting within reach.
     """;
   /*
   """
@@ -104,7 +105,9 @@ public class MarkovGenerator {
         : DEFAULT_CORPUS;
 
     String[] words = corpus
-      .replaceAll("[^a-zA-Z0-9.,;:!?'-]+", " ")
+      .replaceAll("[^a-zA-Z0-9.,;:!?-_]+", " ")
+      .replaceAll("[']+", "")
+      .replaceAll("\\s+", " ")
       .trim()
       .split("\\s+");
     Set<String> slugWords = new LinkedHashSet<>();
