@@ -16,7 +16,8 @@ public record TarpitConfig(
       System.getenv().getOrDefault("POW_DIFFICULTY", "2")
     );
     int maxDiff = Integer.parseInt(
-      System.getenv().getOrDefault("POW_MAX_DIFFICULTY", "4")
+      // 5 can take a really long time
+      System.getenv().getOrDefault("POW_MAX_DIFFICULTY", "5")
     );
     String corpusPath = System.getenv().getOrDefault("CORPUS_PATH", "");
 
