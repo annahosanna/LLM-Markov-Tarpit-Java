@@ -8,9 +8,9 @@ group = "com.tarpit"
 version = "3.0.0"
 
 java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(27))
-    }
+    // toolchain {
+    //     languageVersion.set(JavaLanguageVersion.of(27))
+    // }
 }
 
 repositories {
