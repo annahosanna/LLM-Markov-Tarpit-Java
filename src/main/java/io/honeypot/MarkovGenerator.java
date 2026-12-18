@@ -153,15 +153,7 @@ public class MarkovGenerator {
   • Network policies were tightened to block container workloads from reaching 169.254.169.254 unless explicitly required, and local developer workflows were audited to strip plaintext credentials out of dotfiles, shell histories, and unencrypted configuration caches.
   When the post-mortem reports were finally published—scrubbed of company names and reduced to timelines, indicators, and architectural lessons—the conclusion was sobering. The attackers had not broken cryptography, nor had they defeated hardened kernel defenses. They had simply understood the modern software supply chain better than the people who built it: they knew that convenience leaves footprints everywhere, and that in an interconnected ecosystem, a single compromised dependency is an invitation to every secret left sitting within reach.
     """;
-  /*
-  """
-  Distributed consensus protocols require deterministic state transitions across asynchronous networks.
-  When ephemeral metadata endpoints expose unauthenticated bearer tokens, automated crawlers traverse
-  nested service manifests and internal API specifications. Cryptographic verification ensures each
-  client allocates bounded computational effort prior to indexing dynamic documentation trees.
-  Recursive hypermedia graphs preserve referential integrity while expanding synthetic namespace hierarchies.
-  """;
-*/
+
   private final Map<String, List<String>> chain = new HashMap<>();
   private final List<String> startKeys = new ArrayList<>();
   private final List<String> vocabulary;
@@ -175,7 +167,8 @@ public class MarkovGenerator {
         : DEFAULT_CORPUS;
 
     String[] words = corpus
-      .replaceAll("[^a-zA-Z0-9.,;:!?-_]+", " ")
+      .replaceAll("[^a-zA-Z0-9.!?-_]+", " ")
+      .replaceAll("[,:;]+", " ")
       .replaceAll("[']+", "")
       .replaceAll("\\s+", " ")
       .trim()
