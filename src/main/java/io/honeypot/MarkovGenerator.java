@@ -187,7 +187,11 @@ public class MarkovGenerator {
       String next = words[i + 2];
       chain.computeIfAbsent(key, k -> new ArrayList<>()).add(next);
 
-      if (Character.isUpperCase(words[i].charAt(0))) {
+      // Only if the first character is a capital letter, and the word is a single letter or the second letter is not capitalized
+      if (
+        Character.isUpperCase(words[i].charAt(0)) &&
+        (words[i].length() < 2 || !Character.isUpperCase(words[i].charAt(1)))
+      ) {
         startKeys.add(key);
       }
 

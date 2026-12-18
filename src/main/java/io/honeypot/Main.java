@@ -6,6 +6,6 @@ public class Main {
 
   public static void main(String[] args) {
     TarpitConfig config = TarpitConfig.fromEnv();
-    Vertx.vertx().deployVerticle(new NepenthesVerticle(config));
+    Vertx.vertx().deployVerticle(new MarkovVerticle(config));
   }
 }

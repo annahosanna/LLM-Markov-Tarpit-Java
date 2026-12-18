@@ -4,11 +4,11 @@ import io.vertx.core.AbstractVerticle;
 import io.vertx.core.Promise;
 import io.vertx.ext.web.Router;
 
-public class NepenthesVerticle extends AbstractVerticle {
+public class MarkovVerticle extends AbstractVerticle {
 
   private final TarpitConfig config;
 
-  public NepenthesVerticle(TarpitConfig config) {
+  public MarkovVerticle(TarpitConfig config) {
     this.config = config;
   }
 
@@ -33,8 +33,7 @@ public class NepenthesVerticle extends AbstractVerticle {
       .listen(config.port())
       .onSuccess(server -> {
         System.out.println(
-          "Vert.x Nepenthes + PoW tarpit listening on port " +
-            server.actualPort()
+          "Vert.x Markov + PoW tarpit listening on port " + server.actualPort()
         );
         startPromise.complete();
       })
